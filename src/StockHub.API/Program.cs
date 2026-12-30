@@ -1,4 +1,6 @@
+using StockHub.API.Auth;
 using StockHub.Infrastructure;
+using StockHub.Infrastructure.Identity;
 using StockHub.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +10,8 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddIdentitySecurity();
+builder.Services.AddStockHubAuth(builder.Configuration);
 var app = builder.Build();
 
 // Chạy seed rồi thoát: dotnet run ... -- --seed (chỉ Development).
@@ -15,6 +19,7 @@ if (app.Environment.IsDevelopment() && args.Contains("--seed"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     await StockHubSeeder.SeedAsync(scope.ServiceProvider);
+    await DemoAccountSeeder.SeedAsync(scope.ServiceProvider);
     Console.WriteLine("Seed completed.");
     return;
 }
@@ -35,6 +40,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
