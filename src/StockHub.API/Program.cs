@@ -1,3 +1,5 @@
+using StockHub.Infrastructure;
+using StockHub.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -5,7 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-
+builder.Services.AddInfrastructure(builder.Configuration);
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -28,4 +30,30 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/health/database",
+        async (
+            StockHubDbContext dbContext,
+            CancellationToken cancellationToken) =>
+        {
+            var canConnect = await dbContext.Database
+                .CanConnectAsync(cancellationToken);
+
+            if (canConnect)
+            {
+                return Results.Ok(new
+                {
+                    status = "Healthy",
+                    database = "Connected"
+                });
+            }
+
+            return Results.Json(new
+            {
+                status = "Unhealthy",
+                database = "Disconnected"
+            }, statusCode: 503);
+        });
+}
 app.Run();
