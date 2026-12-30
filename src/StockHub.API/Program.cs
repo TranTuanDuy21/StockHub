@@ -10,6 +10,15 @@ builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 var app = builder.Build();
 
+// Chạy seed rồi thoát: dotnet run ... -- --seed (chỉ Development).
+if (app.Environment.IsDevelopment() && args.Contains("--seed"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await StockHubSeeder.SeedAsync(scope.ServiceProvider);
+    Console.WriteLine("Seed completed.");
+    return;
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
