@@ -35,6 +35,9 @@ public static class DependencyInjection
         .AddRoles<IdentityRole<Guid>>()
         .AddEntityFrameworkStores<StockHubDbContext>();
 
+        services.AddPersistence();
+
+
         return services;
     }
 }
